@@ -1,2 +1,5 @@
 node_modules
 dist
+
+# Konfigurasi lokal (salin dari .env.example)
+.env
