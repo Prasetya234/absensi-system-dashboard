@@ -15,6 +15,7 @@ import {
   formatJam,
   formatMenit,
   formatTanggalSingkat,
+  masaKerja,
   getToday,
   kurangiMenit,
   lewatTengahMalam,
@@ -251,6 +252,32 @@ export default function ReportPage({ user, page, onLogout }) {
           { field: 'nik', headerName: 'NIK', minWidth: 90, flex: 0.8 },
           { field: 'name', headerName: 'Nama', minWidth: 170, cellClass: 'fw-semibold' },
           { field: 'department', headerName: 'Departemen', minWidth: 160 },
+          {
+            field: 'joinDate',
+            headerName: 'Tgl Bergabung',
+            minWidth: 150,
+            filter: 'agDateColumnFilter',
+            filterValueGetter: ({ data }) => parseDate(data.joinDate),
+            tooltipValueGetter: ({ data }) => (data.leaveDate ? `Keluar ${formatTanggalSingkat(data.leaveDate)}` : null),
+            cellRenderer: ({ data }) => (
+              <span>
+                {formatTanggalSingkat(data.joinDate)}
+                {data.leaveDate && (
+                  <Badge bg="secondary" className="ms-1 fw-normal">
+                    keluar {formatTanggalSingkat(data.leaveDate)}
+                  </Badge>
+                )}
+              </span>
+            ),
+          },
+          {
+            colId: 'masaKerja',
+            headerName: 'Masa Kerja',
+            headerTooltip: 'Dari tanggal bergabung sampai tanggal keluar / hari ini',
+            minWidth: 120,
+            valueGetter: ({ data }) => masaKerja(data.joinDate, data.leaveDate || getToday()),
+            comparator: (a, b, nodeA, nodeB) => (nodeB.data.joinDate || '').localeCompare(nodeA.data.joinDate || ''),
+          },
           {
             field: 'shiftName',
             headerName: 'Shift',

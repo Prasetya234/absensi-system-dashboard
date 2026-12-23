@@ -66,6 +66,21 @@ export function formatJam(time) {
   return time ? time.slice(0, 5) : '-';
 }
 
+// Masa kerja dari tanggal bergabung sampai tanggal tertentu: "2 th 3 bln", "5 bln", "12 hari"
+export function masaKerja(joinDate, sampai) {
+  if (!joinDate || !sampai || sampai < joinDate) return '-';
+  const [y1, m1, d1] = joinDate.split('-').map(Number);
+  const [y2, m2, d2] = sampai.split('-').map(Number);
+  let bulan = (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
+  if (bulan < 1) {
+    const hari = Math.round((Date.parse(sampai) - Date.parse(joinDate)) / 86400000) + 1;
+    return `${hari} hari`;
+  }
+  const tahun = Math.floor(bulan / 12);
+  bulan %= 12;
+  return [tahun ? `${tahun} th` : '', bulan ? `${bulan} bln` : ''].filter(Boolean).join(' ');
+}
+
 // "08:30" -> 510 (menit)
 function keMenit(time) {
   const [h, m] = time.split(':').map(Number);

@@ -4,7 +4,16 @@
 //   Sheet 2 "Detail Absensi"     -> satu baris per absen harian
 // Kolom jam (di kantor, dalam shift, istirahat, jam kerja, overtime) memakai format Excel [h]:mm
 // sehingga bisa dijumlah langsung di Excel.
-import { HARI, formatTanggalSingkat, kurangiMenit, lewatTengahMalam, parseDate, statusLabel } from './format';
+import {
+  HARI,
+  formatTanggalSingkat,
+  getToday,
+  kurangiMenit,
+  lewatTengahMalam,
+  masaKerja,
+  parseDate,
+  statusLabel,
+} from './format';
 
 // Warna (format ARGB) mengikuti tema aplikasi
 const WARNA = {
@@ -167,6 +176,9 @@ const KOLOM_REKAP = [
   { grup: 'Karyawan', judul: 'NIK', key: 'nik', width: 10 },
   { grup: 'Karyawan', judul: 'Nama', key: 'name', width: 22 },
   { grup: 'Karyawan', judul: 'Departemen', key: 'department', width: 22 },
+  { grup: 'Karyawan', judul: 'Tgl Bergabung', key: 'joinDate', width: 12, tipe: 'tanggal' },
+  { grup: 'Karyawan', judul: 'Tgl Keluar', key: 'leaveDate', width: 12, tipe: 'tanggal' },
+  { grup: 'Karyawan', judul: 'Masa Kerja', key: 'masaKerja', width: 12 },
   { grup: 'Karyawan', judul: 'Shift', key: 'shift', width: 28 },
   { grup: 'Kehadiran', judul: 'Hari Kerja', key: 'hariKerja', width: 8, tipe: 'angka' },
   { grup: 'Kehadiran', judul: 'Hadir', key: 'hadir', width: 8, tipe: 'angka' },
@@ -191,6 +203,8 @@ const KOLOM_REKAP = [
 
 function nilaiRekap(data, kolom) {
   if (kolom.key === 'shift') return `${data.shiftName} (${data.shiftStart}-${data.shiftEnd})`;
+  if (kolom.key === 'masaKerja') return masaKerja(data.joinDate, data.leaveDate || getToday());
+  if (kolom.tipe === 'tanggal') return keTanggalExcel(data[kolom.key]);
   if (kolom.key === 'persen') {
     // hari kerja yang ada absennya / hari kerja (sampai kemarin)
     return data.hariKerja ? data.hadirHariKerja / data.hariKerja : null;
@@ -220,6 +234,7 @@ function buatSheetRekap(workbook, report, rows) {
       cell.border = GARIS_TIPIS;
       if (kolom.tipe) cell.alignment = { horizontal: 'center' };
       if (kolom.tipe === 'persen') cell.numFmt = '0%';
+      if (kolom.tipe === 'tanggal') cell.numFmt = 'dd/mm/yyyy';
       if (kolom.tipe === 'jam') cell.numFmt = FORMAT_JAM;
       if (kolom.tebal) cell.font = { bold: true };
       if (kolom.warna && data[kolom.key] > 0) {
@@ -232,7 +247,8 @@ function buatSheetRekap(workbook, report, rows) {
   const barisAkhir = barisAwal + rows.length - 1;
   const barisTotal = barisAwal + rows.length;
   const total = sheet.getRow(barisTotal);
-  sheet.mergeCells(barisTotal, 1, barisTotal, 4);
+  const jumlahKolomKaryawan = KOLOM_REKAP.filter((kolom) => kolom.grup === 'Karyawan').length;
+  sheet.mergeCells(barisTotal, 1, barisTotal, jumlahKolomKaryawan);
   total.getCell(1).value = `TOTAL (${rows.length} karyawan)`;
   KOLOM_REKAP.forEach((kolom, j) => {
     const cell = total.getCell(j + 1);
@@ -251,7 +267,7 @@ function buatSheetRekap(workbook, report, rows) {
     cell.font = { bold: true };
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: WARNA.abuMuda } };
     cell.border = GARIS_TIPIS;
-    cell.alignment = { horizontal: j < 4 ? 'left' : 'center' };
+    cell.alignment = { horizontal: j < jumlahKolomKaryawan ? 'left' : 'center' };
   });
 
   // Header tetap terlihat saat di-scroll + filter di judul kolom
