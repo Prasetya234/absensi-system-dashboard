@@ -8,6 +8,8 @@ import api, { getErrorMessage } from '../api';
 import { gridProps } from '../grid';
 import { getEmbedUrl, getMapsUrl, meterPerPiksel, parseCoordinates, zoomUntukRadius } from '../utils/maps';
 
+const RADIUS_MAKS = 2000; // meter (sesuai batas backend)
+
 const FORM_KOSONG = { name: '', address: '', latitude: '', longitude: '', radius: 100, isActive: true };
 
 // =====================================================================
@@ -414,15 +416,31 @@ export default function LocationsPage({ user, page, onLogout }) {
                   </Row>
 
                   <Form.Group className="mb-3">
-                    <Form.Label>Radius: {form.radius} meter</Form.Label>
+                    <div className="d-flex justify-content-between align-items-center mb-1">
+                      <Form.Label className="mb-0">Radius</Form.Label>
+                      <InputGroup size="sm" style={{ width: 150 }}>
+                        <Form.Control
+                          type="number"
+                          min={10}
+                          max={RADIUS_MAKS}
+                          step={10}
+                          value={form.radius}
+                          onChange={(e) => ubah('radius', e.target.value)}
+                          required
+                        />
+                        <InputGroup.Text>meter</InputGroup.Text>
+                      </InputGroup>
+                    </div>
                     <Form.Range
                       min={10}
-                      max={1000}
+                      max={RADIUS_MAKS}
                       step={10}
                       value={form.radius}
                       onChange={(e) => ubah('radius', e.target.value)}
                     />
-                    <Form.Text>Karyawan bisa absen jika berada dalam jarak ini dari titik lokasi.</Form.Text>
+                    <Form.Text>
+                      Karyawan bisa absen jika berada dalam jarak ini dari titik lokasi (10 - {RADIUS_MAKS} meter).
+                    </Form.Text>
                   </Form.Group>
 
                   <Form.Check

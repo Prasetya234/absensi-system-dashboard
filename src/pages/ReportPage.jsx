@@ -93,8 +93,9 @@ function RuleInfo({ company, shifts }) {
           </tbody>
         </Table>
         <div className="text-secondary">
-          Batas early {e} menit · Jam istirahat {company.breakMinutes} menit (jam kerja = durasi − istirahat; istirahat
-          yang disetujui <a href="#/non-stop">Non Stop</a> tidak dipotong) ·
+          Batas early {e} menit · Jam kerja dihitung di dalam jadwal shift (jam mulai − jam selesai, datang lebih awal
+          tidak dihitung) dikurangi istirahat {company.breakMinutes} menit (istirahat yang disetujui{' '}
+          <a href="#/non-stop">Non Stop</a> tidak dipotong) ·
           Overtime = jam pulang − jam selesai shift · Lupa absen pulang = jam pulang dianggap 24:00. Ubah di menu{' '}
           <a href="#/company">Company &amp; Jam Kerja</a>.
         </div>
@@ -310,8 +311,17 @@ export default function ReportPage({ user, page, onLogout }) {
         children: [
           {
             field: 'totalDurasiMenit',
-            headerName: 'Durasi',
-            headerTooltip: 'Jam pulang - jam masuk (sebelum dipotong istirahat)',
+            headerName: 'Di Kantor',
+            headerTooltip: 'Jam pulang - jam masuk (waktu nyata di kantor)',
+            valueFormatter: ({ value }) => formatMenit(value),
+            cellClass: 'text-secondary',
+            filter: 'agNumberColumnFilter',
+            minWidth: 115,
+          },
+          {
+            field: 'totalDalamShiftMenit',
+            headerName: 'Dalam Shift',
+            headerTooltip: 'Bagian waktu absen yang berada di jadwal shift (jam mulai - jam selesai)',
             valueFormatter: ({ value }) => formatMenit(value),
             filter: 'agNumberColumnFilter',
             minWidth: 115,
@@ -336,7 +346,7 @@ export default function ReportPage({ user, page, onLogout }) {
           {
             field: 'totalMenitKerja',
             headerName: 'Total Jam Kerja',
-            headerTooltip: 'Durasi dikurangi jam istirahat (istirahat Non Stop tidak dipotong)',
+            headerTooltip: 'Jam dalam shift dikurangi istirahat (istirahat Non Stop tidak dipotong)',
             valueFormatter: ({ value }) => formatMenit(value),
             cellClass: 'fw-semibold',
             filter: 'agNumberColumnFilter',
@@ -453,10 +463,20 @@ export default function ReportPage({ user, page, onLogout }) {
       },
       {
         field: 'durasiMenit',
-        headerName: 'Durasi',
+        headerName: 'Di Kantor',
+        headerTooltip: 'Jam pulang - jam masuk',
         valueFormatter: ({ value }) => formatMenit(value),
+        cellClass: 'text-secondary',
         filter: 'agNumberColumnFilter',
         minWidth: 100,
+      },
+      {
+        field: 'dalamShiftMenit',
+        headerName: 'Dalam Shift',
+        headerTooltip: 'Bagian waktu absen yang berada di jadwal shift',
+        valueFormatter: ({ value }) => formatMenit(value),
+        filter: 'agNumberColumnFilter',
+        minWidth: 105,
       },
       {
         field: 'istirahatMenit',
@@ -478,7 +498,7 @@ export default function ReportPage({ user, page, onLogout }) {
       {
         field: 'kerjaMenit',
         headerName: 'Jam Kerja',
-        headerTooltip: 'Durasi dikurangi jam istirahat',
+        headerTooltip: 'Jam dalam shift dikurangi istirahat',
         valueFormatter: ({ value }) => formatMenit(value),
         cellClass: 'fw-semibold',
         filter: 'agNumberColumnFilter',

@@ -303,7 +303,7 @@ export default function CompanyPage({ user, page, onLogout, refreshUser }) {
                       />
                       <InputGroup.Text>menit</InputGroup.Text>
                     </InputGroup>
-                    <Form.Text>Default 60 menit. Total jam kerja di report = durasi absen − istirahat.</Form.Text>
+                    <Form.Text>Default 60 menit. Jam kerja di report = jam dalam shift − istirahat.</Form.Text>
                   </Col>
 
                   <Col xs={12}>
@@ -346,7 +346,10 @@ export default function CompanyPage({ user, page, onLogout, refreshUser }) {
                 <AturanStatus judul="Absen Pulang" jam={form.workEnd} earlyMinutes={form.earlyMinutes} />
                 <div className="fw-bold mb-2 mt-4">Jam Kerja & Overtime</div>
                 <ul className="small text-secondary ps-3 mb-3">
-                  <li>Total jam kerja = jam pulang − jam masuk − istirahat ({form.breakMinutes || 0} menit).</li>
+                  <li>
+                    Jam kerja dihitung di dalam jadwal shift (jam mulai − jam selesai), dikurangi istirahat (
+                    {form.breakMinutes || 0} menit). Datang lebih awal tidak menambah jam kerja.
+                  </li>
                   <li>Overtime = jam pulang − jam selesai shift (jika pulang lewat jam selesai).</li>
                   <li>Lupa absen pulang sampai harinya lewat: jam pulang dianggap 24:00.</li>
                 </ul>

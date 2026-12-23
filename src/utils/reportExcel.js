@@ -2,7 +2,7 @@
 // Isi file:
 //   Sheet 1 "Rekap per Karyawan" -> satu baris per karyawan + baris TOTAL
 //   Sheet 2 "Detail Absensi"     -> satu baris per absen harian
-// Kolom jam (durasi, istirahat, jam kerja, overtime) memakai format Excel [h]:mm
+// Kolom jam (di kantor, dalam shift, istirahat, jam kerja, overtime) memakai format Excel [h]:mm
 // sehingga bisa dijumlah langsung di Excel.
 import { HARI, formatTanggalSingkat, kurangiMenit, lewatTengahMalam, parseDate, statusLabel } from './format';
 
@@ -98,7 +98,8 @@ function tulisKop(sheet, report, judul, jumlahKolom) {
     {
       teks:
         `Batas early ${company.earlyMinutes} menit (pulang: early < jam selesai - ${company.earlyMinutes} menit, late > jam selesai). ` +
-        `Istirahat ${company.breakMinutes} menit: jam kerja = durasi - istirahat (istirahat Non Stop yang disetujui tidak dipotong). ` +
+        `Jam kerja = waktu di dalam jadwal shift (jam mulai - jam selesai) - istirahat ${company.breakMinutes} menit ` +
+        '(datang lebih awal tidak dihitung; istirahat Non Stop yang disetujui tidak dipotong). ' +
         'Overtime = jam pulang - jam selesai shift. Lupa absen pulang: jam pulang dianggap 24:00.',
       font: abu,
     },
@@ -179,7 +180,8 @@ const KOLOM_REKAP = [
   { grup: 'Absen Pulang', judul: 'On Time', key: 'pulangOnTime', width: 8, tipe: 'angka', warna: 'on_time' },
   { grup: 'Absen Pulang', judul: 'Late', key: 'pulangLate', width: 8, tipe: 'angka', warna: 'late' },
   { grup: 'Absen Pulang', judul: 'Lupa Absen (24:00)', key: 'tidakAbsenPulang', width: 10, tipe: 'angka', warna: 'absent' },
-  { grup: 'Jam Kerja', judul: 'Durasi', key: 'totalDurasiMenit', width: 10, tipe: 'jam' },
+  { grup: 'Jam Kerja', judul: 'Di Kantor', key: 'totalDurasiMenit', width: 10, tipe: 'jam' },
+  { grup: 'Jam Kerja', judul: 'Dalam Shift', key: 'totalDalamShiftMenit', width: 10, tipe: 'jam' },
   { grup: 'Jam Kerja', judul: 'Istirahat', key: 'totalIstirahatMenit', width: 10, tipe: 'jam' },
   { grup: 'Jam Kerja', judul: 'Non Stop', key: 'totalNonStopMenit', width: 10, tipe: 'jam', warna: 'izin' },
   { grup: 'Jam Kerja', judul: 'Total Jam Kerja', key: 'totalMenitKerja', width: 11, tipe: 'jam', tebal: true },
@@ -259,29 +261,33 @@ function buatSheetRekap(workbook, report, rows) {
 
 // ---------- Sheet 2: Detail Absensi ----------
 
+// key dipakai untuk mencari nomor kolom, jadi urutan kolom bebas diubah
+// tipe: jam (menit -> [h]:mm, dijumlah di baris TOTAL), tengah (rata tengah)
 const KOLOM_DETAIL = [
-  { judul: 'Tanggal', width: 12 },
-  { judul: 'Hari', width: 9 },
-  { judul: 'NIK', width: 10 },
-  { judul: 'Nama', width: 22 },
-  { judul: 'Departemen', width: 22 },
-  { judul: 'Shift', width: 28 },
-  { judul: 'Jam Masuk', width: 9 },
-  { judul: 'Status Masuk', width: 10 },
-  { judul: 'Jam Pulang', width: 9 },
-  { judul: 'Status Pulang', width: 10 },
-  { judul: 'Keterangan', width: 34 },
-  { judul: 'Durasi', width: 9 },
-  { judul: 'Istirahat', width: 9 },
-  { judul: 'Non Stop', width: 9 },
-  { judul: 'Jam Kerja', width: 9 },
-  { judul: 'Overtime', width: 9 },
-  { judul: 'Lokasi', width: 22 },
-  { judul: 'Jarak (m)', width: 8 },
-  { judul: 'Foto Masuk', width: 11 },
-  { judul: 'Foto Pulang', width: 11 },
+  { key: 'tanggal', judul: 'Tanggal', width: 12, tipe: 'tengah' },
+  { key: 'hari', judul: 'Hari', width: 9, tipe: 'tengah' },
+  { key: 'nik', judul: 'NIK', width: 10, tipe: 'tengah' },
+  { key: 'nama', judul: 'Nama', width: 22 },
+  { key: 'departemen', judul: 'Departemen', width: 22 },
+  { key: 'shift', judul: 'Shift', width: 28 },
+  { key: 'jamMasuk', judul: 'Jam Masuk', width: 9, tipe: 'tengah' },
+  { key: 'statusMasuk', judul: 'Status Masuk', width: 10, tipe: 'tengah' },
+  { key: 'jamPulang', judul: 'Jam Pulang', width: 9, tipe: 'tengah' },
+  { key: 'statusPulang', judul: 'Status Pulang', width: 10, tipe: 'tengah' },
+  { key: 'keterangan', judul: 'Keterangan', width: 34 },
+  { key: 'diKantor', judul: 'Di Kantor', width: 9, tipe: 'jam' },
+  { key: 'dalamShift', judul: 'Dalam Shift', width: 9, tipe: 'jam' },
+  { key: 'istirahat', judul: 'Istirahat', width: 9, tipe: 'jam' },
+  { key: 'nonStop', judul: 'Non Stop', width: 9, tipe: 'jam' },
+  { key: 'jamKerja', judul: 'Jam Kerja', width: 9, tipe: 'jam' },
+  { key: 'overtime', judul: 'Overtime', width: 9, tipe: 'jam' },
+  { key: 'lokasi', judul: 'Lokasi', width: 22 },
+  { key: 'jarak', judul: 'Jarak (m)', width: 8, tipe: 'tengah' },
+  { key: 'fotoMasuk', judul: 'Foto Masuk', width: 11 },
+  { key: 'fotoPulang', judul: 'Foto Pulang', width: 11 },
 ];
-const KOLOM_JAM_DETAIL = [12, 13, 14, 15, 16]; // durasi, istirahat, non stop, jam kerja, overtime
+// Nomor kolom berdasarkan key, contoh KOL.jamKerja -> 16
+const KOL = Object.fromEntries(KOLOM_DETAIL.map((kolom, i) => [kolom.key, i + 1]));
 
 function buatSheetDetail(workbook, report, rows) {
   const sheet = workbook.addWorksheet('Detail Absensi', CETAK_LANDSCAPE);
@@ -294,6 +300,7 @@ function buatSheetDetail(workbook, report, rows) {
 
   rows.forEach((data, i) => {
     const row = sheet.getRow(barisHeader + 1 + i);
+    const cell = (key) => row.getCell(KOL[key]);
     const izin = data.jenis === 'izin'; // baris hari izin (tanpa absen)
     const keterangan = [];
     if (izin) keterangan.push(`${data.keterangan}${data.leaveReason ? `: ${data.leaveReason}` : ''}`);
@@ -304,69 +311,67 @@ function buatSheetDetail(workbook, report, rows) {
     // Kolom jam dikosongkan untuk baris izin
     const jam = (menit) => (izin ? null : keWaktuExcel(menit));
 
-    const nilai = [
-      keTanggalExcel(data.date),
-      HARI[parseDate(data.date).getDay()],
-      data.nik,
-      data.name,
-      data.department,
-      data.shiftName ? `${data.shiftName} (${data.scheduleStart}-${data.scheduleEnd})` : '',
-      data.checkIn ? data.checkIn.slice(0, 5) : '',
-      izin ? 'Izin' : statusLabel(data.checkInStatus),
-      data.checkOut ? data.checkOut.slice(0, 5) : '',
-      data.checkOut ? statusLabel(data.checkOutStatus) : '-',
-      keterangan.join(', '),
-      jam(data.durasiMenit),
-      jam(data.istirahatMenit),
-      jam(data.nonStopMenit),
-      jam(data.kerjaMenit),
-      jam(data.overtimeMenit),
-      data.lokasi,
-      data.checkInDistance ?? '',
-      data.checkInPhoto ? { text: 'Lihat foto', hyperlink: data.checkInPhoto } : '',
-      data.checkOutPhoto ? { text: 'Lihat foto', hyperlink: data.checkOutPhoto } : '',
-    ];
+    const nilai = {
+      tanggal: keTanggalExcel(data.date),
+      hari: HARI[parseDate(data.date).getDay()],
+      nik: data.nik,
+      nama: data.name,
+      departemen: data.department,
+      shift: data.shiftName ? `${data.shiftName} (${data.scheduleStart}-${data.scheduleEnd})` : '',
+      jamMasuk: data.checkIn ? data.checkIn.slice(0, 5) : '',
+      statusMasuk: izin ? 'Izin' : statusLabel(data.checkInStatus),
+      jamPulang: data.checkOut ? data.checkOut.slice(0, 5) : '',
+      statusPulang: data.checkOut ? statusLabel(data.checkOutStatus) : '-',
+      keterangan: keterangan.join(', '),
+      diKantor: jam(data.durasiMenit),
+      dalamShift: jam(data.dalamShiftMenit),
+      istirahat: jam(data.istirahatMenit),
+      nonStop: jam(data.nonStopMenit),
+      jamKerja: jam(data.kerjaMenit),
+      overtime: jam(data.overtimeMenit),
+      lokasi: data.lokasi,
+      jarak: data.checkInDistance ?? '',
+      fotoMasuk: data.checkInPhoto ? { text: 'Lihat foto', hyperlink: data.checkInPhoto } : '',
+      fotoPulang: data.checkOutPhoto ? { text: 'Lihat foto', hyperlink: data.checkOutPhoto } : '',
+    };
 
-    nilai.forEach((isi, j) => {
-      const cell = row.getCell(j + 1);
-      cell.value = isi;
-      cell.border = GARIS_TIPIS;
+    KOLOM_DETAIL.forEach((kolom) => {
+      const c = cell(kolom.key);
+      c.value = nilai[kolom.key];
+      c.border = GARIS_TIPIS;
+      if (kolom.tipe) c.alignment = { horizontal: 'center' };
+      if (kolom.tipe === 'jam') c.numFmt = FORMAT_JAM;
     });
-
-    row.getCell(1).numFmt = 'dd/mm/yyyy';
-    KOLOM_JAM_DETAIL.forEach((kolom) => {
-      row.getCell(kolom).numFmt = FORMAT_JAM;
-    });
-    [1, 2, 3, 7, 8, 9, 10, 12, 13, 14, 15, 16, 18].forEach((kolom) => {
-      row.getCell(kolom).alignment = { horizontal: 'center' };
-    });
-    row.getCell(15).font = { bold: true }; // jam kerja
+    cell('tanggal').numFmt = 'dd/mm/yyyy';
+    cell('jamKerja').font = { bold: true };
 
     // Warna status masuk & pulang
     if (WARNA.status[data.checkInStatus]) {
-      isiWarna(row.getCell(8), WARNA.status[data.checkInStatus].bg, WARNA.status[data.checkInStatus].fg, true);
+      isiWarna(cell('statusMasuk'), WARNA.status[data.checkInStatus].bg, WARNA.status[data.checkInStatus].fg, true);
     }
     if (WARNA.status[data.checkOutStatus]) {
-      isiWarna(row.getCell(10), WARNA.status[data.checkOutStatus].bg, WARNA.status[data.checkOutStatus].fg, true);
+      isiWarna(cell('statusPulang'), WARNA.status[data.checkOutStatus].bg, WARNA.status[data.checkOutStatus].fg, true);
     }
     // Baris izin ditandai hijau
     if (izin) {
-      [8, 11].forEach((kolom) => isiWarna(row.getCell(kolom), WARNA.status.izin.bg, WARNA.status.izin.fg, true));
+      ['statusMasuk', 'keterangan'].forEach((key) =>
+        isiWarna(cell(key), WARNA.status.izin.bg, WARNA.status.izin.fg, true)
+      );
     }
     // Jam pulang otomatis 24:00 ditandai merah
     if (data.checkOutOtomatis) {
-      isiWarna(row.getCell(9), WARNA.status.absent.bg, WARNA.status.absent.fg, true);
-      row.getCell(11).font = { color: { argb: WARNA.status.absent.fg } };
+      isiWarna(cell('jamPulang'), WARNA.status.absent.bg, WARNA.status.absent.fg, true);
+      cell('keterangan').font = { color: { argb: WARNA.status.absent.fg } };
     }
     if (data.nonStopMenit > 0) {
-      isiWarna(row.getCell(14), WARNA.status.izin.bg, WARNA.status.izin.fg, true);
+      isiWarna(cell('nonStop'), WARNA.status.izin.bg, WARNA.status.izin.fg, true);
     }
     if (data.overtimeMenit > 0) {
-      isiWarna(row.getCell(16), WARNA.status.late.bg, WARNA.status.late.fg, true);
+      isiWarna(cell('overtime'), WARNA.status.late.bg, WARNA.status.late.fg, true);
     }
     // Link foto berwarna biru
-    [19, 20].forEach((kolom) => {
-      if (row.getCell(kolom).value) row.getCell(kolom).font = { color: { argb: 'FF2563EB' }, underline: true };
+    ['fotoMasuk', 'fotoPulang'].forEach((key) => {
+      if (cell(key).value) cell(key).font = { color: { argb: 'FF2563EB' }, underline: true };
     });
   });
 
@@ -375,21 +380,21 @@ function buatSheetDetail(workbook, report, rows) {
     const awal = barisHeader + 1;
     const akhir = barisHeader + rows.length;
     const total = sheet.getRow(akhir + 1);
-    sheet.mergeCells(akhir + 1, 1, akhir + 1, 11);
+    sheet.mergeCells(akhir + 1, 1, akhir + 1, KOL.keterangan);
     const jumlahIzin = rows.filter((item) => item.jenis === 'izin').length;
     total.getCell(1).value = `TOTAL (${rows.length - jumlahIzin} absen${jumlahIzin ? `, ${jumlahIzin} hari izin` : ''})`;
-    for (let kolom = 1; kolom <= KOLOM_DETAIL.length; kolom += 1) {
-      const cell = total.getCell(kolom);
-      if (KOLOM_JAM_DETAIL.includes(kolom)) {
-        const huruf = hurufKolom(kolom);
-        cell.value = { formula: `SUM(${huruf}${awal}:${huruf}${akhir})` };
-        cell.numFmt = FORMAT_JAM;
-        cell.alignment = { horizontal: 'center' };
+    KOLOM_DETAIL.forEach((kolom, i) => {
+      const c = total.getCell(i + 1);
+      if (kolom.tipe === 'jam') {
+        const huruf = hurufKolom(i + 1);
+        c.value = { formula: `SUM(${huruf}${awal}:${huruf}${akhir})` };
+        c.numFmt = FORMAT_JAM;
+        c.alignment = { horizontal: 'center' };
       }
-      cell.font = { bold: true };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: WARNA.abuMuda } };
-      cell.border = GARIS_TIPIS;
-    }
+      c.font = { bold: true };
+      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: WARNA.abuMuda } };
+      c.border = GARIS_TIPIS;
+    });
   }
 
   sheet.views = [{ state: 'frozen', xSplit: 4, ySplit: barisHeader }];
