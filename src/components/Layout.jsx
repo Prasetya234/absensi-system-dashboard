@@ -13,6 +13,7 @@ import {
   Menu,
   Receipt,
   ShieldCheck,
+  TimerOff,
   Users,
 } from 'lucide-react';
 import api from '../api';
@@ -24,6 +25,7 @@ import { getInisial } from '../utils/format';
 export const MENU = [
   { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'Utama' },
   { key: 'report', label: 'Report Absensi', icon: FileBarChart, group: 'Utama' },
+  { key: 'overtime', label: 'Set Tidak Overtime', icon: TimerOff, group: 'Utama' },
   { key: 'izin', label: 'Izin Tidak Masuk', icon: FileText, group: 'Pengajuan', countKey: 'leaves' },
   { key: 'reimburse', label: 'Reimburse', icon: Receipt, group: 'Pengajuan', countKey: 'rembuse' },
   { key: 'non-stop', label: 'Non Stop', icon: Coffee, group: 'Pengajuan', countKey: 'nonStop' },

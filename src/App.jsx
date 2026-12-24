@@ -11,6 +11,7 @@ import CompanyPage from './pages/CompanyPage';
 import LeavesPage from './pages/LeavesPage';
 import RembusePage from './pages/RembusePage';
 import NonStopPage from './pages/NonStopPage';
+import OvertimePage from './pages/OvertimePage';
 
 // Daftar halaman. Alamat memakai hash, contoh: http://localhost:5173/#/report
 const PAGES = {
@@ -19,6 +20,7 @@ const PAGES = {
   izin: LeavesPage,
   reimburse: RembusePage,
   'non-stop': NonStopPage,
+  overtime: OvertimePage,
   karyawan: EmployeesPage,
   admin: EmployeesPage, // halaman yang sama, khusus akun admin
   lokasi: LocationsPage,
